@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的美食日常 — 龍華科大周邊餐廳與點餐單</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sidebar-bg: #EFE0C9;
+      --sidebar-active: #E5CFAF;
+      --main-bg: #FCFAF7;
+      --accent-orange: #EA7A33;
+      --accent-orange-hover: #D66822;
+      --text-primary: #2D2620;
+      --text-secondary: #6E655F;
+      --border-soft: #E6DFD5;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--main-bg);
+      color: var(--text-primary);
+    }
+
+    .serif-title {
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D8CFC2;
+      border-radius: 999px;
+    }
+
+    /* 輪盤指針樣式 */
+    .wheel-pointer {
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #D94E1F;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25));
+    }
+
+    /* 列印專用樣式：只列印點餐單內容 */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px;
+        background: #fff !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      input {
+        border-bottom: 1px solid #333 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- 左側暖米色側邊欄 -->
+  <aside class="w-full md:w-56 lg:w-60 shrink-0 flex flex-col justify-between p-4 md:p-5 border-b md:border-b-0 md:border-r border-[#E2D2B8]" style="background-color: var(--sidebar-bg);">
+    <div>
+      <div class="hidden md:flex items-center gap-2 px-3 py-2 mb-4 text-xs font-medium text-[#7A664E]">
+        <span>🍱</span>
+        <span>龍華美食指南</span>
+      </div>
+
+      <nav class="flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0">
+        <button onclick="switchTab('map')" id="nav-map" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#4A3F35] hover:bg-[#E5CFAF]/60 transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full border border-[#8C765A]"></span>
+          <span>美食地圖</span>
+        </button>
+
+        <button onclick="switchTab('restaurants')" id="nav-restaurants" class="nav-btn active flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#C85A17] bg-[#E5CFAF] transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-[#EA7A33]"></span>
+          <span>餐廳與餐點</span>
+        </button>
+
+        <button onclick="switchTab('picker')" id="nav-picker" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#4A3F35] hover:bg-[#E5CFAF]/60 transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full border border-[#8C765A]"></span>
+          <span>今日吃什麼</span>
+          <span class="ml-auto text-[10px] bg-[#EA7A33] text-white px-1.5 py-0.5 rounded-full">輪盤/推薦</span>
+        </button>
+
+        <button onclick="switchTab('favorites')" id="nav-favorites" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#4A3F35] hover:bg-[#E5CFAF]/60 transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full border border-[#8C765A]"></span>
+          <span>收藏店家</span>
+          <span id="fav-badge" class="ml-auto text-xs bg-white/70 text-[#7A664E] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchTab('reviews')" id="nav-reviews" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#4A3F35] hover:bg-[#E5CFAF]/60 transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full border border-[#8C765A]"></span>
+          <span>分享評論</span>
+        </button>
+
+        <button onclick="switchTab('add')" id="nav-add" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#4A3F35] hover:bg-[#E5CFAF]/60 transition whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full border border-[#8C765A]"></span>
+          <span>新增餐廳</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="hidden md:block pt-6 px-2 text-xs leading-relaxed text-[#7E6C56]">
+      <p>記下每一餐</p>
+      <p>收藏你的美食日常</p>
+    </div>
+  </aside>
+
+  <!-- 右側主內容區 -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 py-8 max-w-[1400px] mx-auto w-full">
+
+    <!-- 1. 餐廳與餐點 / 收藏店家視圖 -->
+    <section id="view-restaurants">
+      <header class="text-center mb-7">
+        <p class="text-xs tracking-widest text-[#8C827A] mb-1.5">我的美食日常</p>
+        <h1 id="page-title" class="serif-title text-2xl sm:text-3xl font-bold text-[#2D2620] tracking-wide mb-2">餐廳與餐點</h1>
+        <p class="text-xs text-[#8C827A]">資料來源：龍華科大周邊美食清單.xlsx，價格與熱量為參考資料，尚未核實。</p>
+      </header>
+
+      <!-- 搜尋餐廳區塊 -->
+      <div class="bg-white border border-[#E6DFD5] rounded-2xl p-5 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] mb-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+          <label for="search-input" class="text-sm font-semibold text-[#2D2620]">搜尋餐廳</label>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="quickFilter('')" class="px-2.5 py-1 rounded-full bg-[#F5EFE6] hover:bg-[#EADBC8] text-[#5C4E40] transition">全部</button>
+            <button onclick="quickFilter('炸雞')" class="px-2.5 py-1 rounded-full bg-[#F5EFE6] hover:bg-[#EADBC8] text-[#5C4E40] transition">炸雞／雞排</button>
+            <button onclick="quickFilter('麵')" class="px-2.5 py-1 rounded-full bg-[#F5EFE6] hover:bg-[#EADBC8] text-[#5C4E40] transition">麵食／水餃</button>
+            <button onclick="quickFilter('便當')" class="px-2.5 py-1 rounded-full bg-[#F5EFE6] hover:bg-[#EADBC8] text-[#5C4E40] transition">便當／快炒</button>
+            <button onclick="quickFilter('宵夜')" class="px-2.5 py-1 rounded-full bg-[#F5EFE6] hover:bg-[#EADBC8] text-[#5C4E40] transition">早午餐／宵夜</button>
+            <button onclick="switchTab('picker')" class="px-2.5 py-1 rounded-full bg-[#EA7A33]/15 hover:bg-[#EA7A33]/25 text-[#C85A17] font-semibold transition">🎡 不知道吃什麼？去轉輪盤</button>
+          </div>
+        </div>
+        <div class="relative">
+          <input
+            type="text"
+            id="search-input"
+            oninput="renderCards()"
+            placeholder="輸入餐廳名稱、地址或餐點（例如：天降吉雞、牛肉麵、宵夜）"
+            class="w-full border border-[#DCD4C8] rounded-xl px-4 py-2.5 text-sm text-[#2D2620] placeholder-[#A89F96] focus:outline-none focus:border-[#EA7A33] focus:ring-2 focus:ring-[#EA7A33]/15 transition"
+          />
+          <button id="clear-search" onclick="quickFilter('')" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#8C827A] hover:text-[#2D2620]">清除</button>
+        </div>
+        <p id="restaurant-count" class="text-xs text-[#7E746C] mt-3">共 16 間餐廳</p>
+      </div>
+
+      <!-- 4 欄餐廳卡片網格 -->
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+    </section>
+
+    <!-- 2. 今日吃什麼（幸運輪盤 ＋ 狀態智慧推薦） -->
+    <section id="view-picker" class="hidden">
+      <header class="text-center mb-7">
+        <p class="text-xs tracking-widest text-[#8C827A] mb-1.5">我的美食日常</p>
+        <h2 class="serif-title text-2xl sm:text-3xl font-bold text-[#2D2620] mb-2">今日吃什麼？決策小幫手</h2>
+        <p class="text-xs text-[#8C827A]">選擇困難就交給幸運輪盤，或告訴我你今天的心情與狀態</p>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左半部：隨機美食輪盤 -->
+        <div class="lg:col-span-6 bg-white border border-[#E6DFD5] rounded-2xl p-6 shadow-sm flex flex-col items-center">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="font-bold text-base text-[#2D2620] flex items-center gap-2">
+              <span>🎡</span> 幸運美食輪盤
+            </h3>
+            <select id="wheel-filter" onchange="updateWheelPool()" class="text-xs border border-[#DCD4C8] rounded-lg px-2.5 py-1.5 bg-[#FAF7F2] text-[#4A3F35] focus:outline-none">
+              <option value="all">全部餐廳（16 間）</option>
+              <option value="near">校門口超近（步行 5 分鐘內）</option>
+              <option value="budget">月底省錢（100 元內有找）</option>
+              <option value="fav">只轉我的收藏店家</option>
+            </select>
+          </div>
+
+          <!-- 輪盤本體容器 -->
+          <div class="relative my-2 flex items-center justify-center">
+            <div class="wheel-pointer absolute -top-2 z-20"></div>
+            <canvas id="wheel-canvas" width="330" height="330" class="max-w-full rounded-full shadow-md border-4 border-[#EFE0C9]"></canvas>
+            <button
+              id="spin-btn"
+              onclick="spinWheel()"
+              class="absolute z-10 w-16 h-16 rounded-full bg-[#2D2620] hover:bg-[#EA7A33] text-white font-bold text-xs shadow-lg border-4 border-white transition active:scale-95 flex flex-col items-center justify-center leading-tight">
+              <span>開始</span>
+              <span>轉動</span>
+            </button>
+          </div>
+
+          <!-- 輪盤抽中結果卡片 -->
+          <div id="wheel-result-box" class="w-full mt-4 p-4 rounded-xl bg-[#FAF5EE] border border-[#EADBC8] text-center">
+            <p class="text-xs text-[#7E746C] mb-1">點擊中央「開始轉動」，隨機抽出今天的命定餐廳！</p>
+            <p id="wheel-winner-name" class="font-bold text-lg text-[#C85A17]">天降吉雞（預設推薦）</p>
+            <p id="wheel-winner-meta" class="text-xs text-[#6E655F] mt-0.5 mb-3">步行 2 分鐘｜參考消費 75.00-185.00 元</p>
+            <button id="wheel-order-btn" onclick="openOrderModal(1)" class="px-5 py-2 rounded-lg text-xs font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] transition">
+              立即開啟「天降吉雞」點餐單
+            </button>
+          </div>
+        </div>
+
+        <!-- 右半部：根據想吃的東西或當日狀態推薦 -->
+        <div class="lg:col-span-6 bg-white border border-[#E6DFD5] rounded-2xl p-6 shadow-sm space-y-5">
+          <div>
+            <h3 class="font-bold text-base text-[#2D2620] flex items-center gap-2 mb-1">
+              <span>🧭</span> 依想吃口味／當日狀態推薦
+            </h3>
+            <p class="text-xs text-[#8C827A]">輸入你想吃的食物，或描述現在的心情、天氣、時間與預算</p>
+          </div>
+
+          <!-- 輸入框 -->
+          <div class="space-y-3">
+            <textarea
+              id="mood-input"
+              rows="3"
+              placeholder="例如：剛考完期中考壓力好大，想吃邪惡炸物或重口味犒賞自己！或是：月底快沒錢了，想在學校附近隨便吃點熱湯麵..."
+              class="w-full border border-[#DCD4C8] rounded-xl p-3.5 text-sm text-[#2D2620] placeholder-[#A89F96] focus:outline-none focus:border-[#EA7A33] focus:ring-2 focus:ring-[#EA7A33]/15 transition"></textarea>
+
+            <!-- 快速狀態標籤 -->
+            <div>
+              <p class="text-xs font-medium text-[#6E655F] mb-2">快速點選當日狀態：</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyMoodPreset('考完試好累，想吃酥脆炸雞或大口吃肉犒賞自己！')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">🍗 壓力大想吃炸物吃肉</button>
+                <button type="button" onclick="applyMoodPreset('月底荷包見底了，想要平價高CP值、百元內能吃飽')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">💸 月底省錢高CP值</button>
+                <button type="button" onclick="applyMoodPreset('今天天氣好冷又下雨，想喝熱湯或吃暖呼呼的小火鍋')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">🌧️ 天冷想喝熱湯/火鍋</button>
+                <button type="button" onclick="applyMoodPreset('中午休息時間很趕，想在學校門口附近快速外帶便當或麵食')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">⏱️ 趕課快速外帶</button>
+                <button type="button" onclick="applyMoodPreset('熬夜趕報告肚子餓，想找晚上有開的宵夜吐司或點心')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">🌙 熬夜趕報告吃宵夜</button>
+                <button type="button" onclick="applyMoodPreset('天氣熱沒什麼胃口，想吃清爽一點的涼麵或喝手搖飲料')" class="px-2.5 py-1.5 rounded-lg text-xs bg-[#FAF5EE] hover:bg-[#EFE0C9] text-[#5C4E40] border border-[#EADBC8] transition">☀️ 天熱沒胃口想吃清爽</button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="recommendByMood()"
+              class="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] transition shadow-xs">
+              ✨ 幫我推薦最適合的餐廳
+            </button>
+          </div>
+
+          <!-- 推薦結果列表 -->
+          <div id="mood-results" class="space-y-3 pt-2 border-t border-[#EAE2D6]">
+            <!-- 預設顯示推薦 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. 美食地圖視圖 -->
+    <section id="view-map" class="hidden">
+      <header class="text-center mb-7">
+        <p class="text-xs tracking-widest text-[#8C827A] mb-1.5">我的美食日常</p>
+        <h2 class="serif-title text-2xl sm:text-3xl font-bold text-[#2D2620] mb-2">龍華科大周邊美食地圖</h2>
+        <p class="text-xs text-[#8C827A]">桃園市龜山區萬壽路一段 300 號（龍華科技大學）步行圈導覽</p>
+      </header>
+      <div class="bg-white border border-[#E6DFD5] rounded-2xl p-6 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="p-4 rounded-xl bg-[#FAF5EE] border border-[#EADBC8]">
+            <h3 class="font-bold text-sm text-[#C85A17] mb-1">📍 校門口＆龍華街商圈（步行 1~5 分鐘）</h3>
+            <p class="text-xs text-[#6E655F] leading-relaxed">天降吉雞、東廚精緻便當、米克斯宵夜吐司、二點五元手工水餃、早安美芝城</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#FAF5EE] border border-[#EADBC8]">
+            <h3 class="font-bold text-sm text-[#C85A17] mb-1">📍 萬壽路一段沿線（步行 5~9 分鐘）</h3>
+            <p class="text-xs text-[#6E655F] leading-relaxed">金榜拌麵龍華店、和美紅燒牛肉麵、龍華快炒 81 號、好滋味港式燒臘、大呼過癮臭臭鍋</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#FAF5EE] border border-[#EADBC8]">
+            <h3 class="font-bold text-sm text-[#C85A17] mb-1">📍 迴龍捷運站周邊（步行 10~14 分鐘）</h3>
+            <p class="text-xs text-[#6E655F] leading-relaxed">福勝亭迴龍店、迴龍平價牛排館、三福麻醬涼麵、八方雲集、沐白小農牧場</p>
+          </div>
+        </div>
+        <div class="rounded-xl overflow-hidden border border-[#E6DFD5] h-96 bg-[#F4EFE8] flex items-center justify-center">
+          <iframe
+            title="龍華科技大學周邊地圖"
+            width="100%"
+            height="100%"
+            style="border:0"
+            loading="lazy"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=121.3960%2C25.0145%2C121.4160%2C25.0255&layer=mapnik&marker=25.0195%2C121.4045">
+          </iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 分享評論視圖 -->
+    <section id="view-reviews" class="hidden">
+      <header class="text-center mb-7">
+        <p class="text-xs tracking-widest text-[#8C827A] mb-1.5">我的美食日常</p>
+        <h2 class="serif-title text-2xl sm:text-3xl font-bold text-[#2D2620] mb-2">同學食記與評論</h2>
+        <p class="text-xs text-[#8C827A]">記錄龍華科大周邊真實用餐心得</p>
+      </header>
+      <div class="max-w-2xl mx-auto bg-white border border-[#E6DFD5] rounded-2xl p-6 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <select id="review-store" class="border border-[#DCD4C8] rounded-xl px-3 py-2 text-sm"></select>
+          <select id="review-rating" class="border border-[#DCD4C8] rounded-xl px-3 py-2 text-sm">
+            <option value="★★★★★">★★★★★（超推必吃）</option>
+            <option value="★★★★☆">★★★★☆（好吃回訪）</option>
+            <option value="★★★☆☆">★★★☆☆（中規中矩）</option>
+          </select>
+        </div>
+        <textarea id="review-text" rows="2" placeholder="寫下推薦餐點或份量評價..." class="w-full border border-[#DCD4C8] rounded-xl p-3 text-sm mb-3"></textarea>
+        <button onclick="addReview()" class="px-5 py-2 rounded-lg text-sm font-medium text-white bg-[#EA7A33] hover:bg-[#D66822] transition">發布評論</button>
+      </div>
+      <div id="reviews-list" class="max-w-2xl mx-auto space-y-3"></div>
+    </section>
+
+    <!-- 5. 新增餐廳視圖 -->
+    <section id="view-add" class="hidden">
+      <header class="text-center mb-7">
+        <p class="text-xs tracking-widest text-[#8C827A] mb-1.5">我的美食日常</p>
+        <h2 class="serif-title text-2xl sm:text-3xl font-bold text-[#2D2620] mb-2">新增口袋餐廳</h2>
+        <p class="text-xs text-[#8C827A]">將新發現的龍華周邊美食加入清單，並自動建立專屬點餐單</p>
+      </header>
+      <form onsubmit="handleAddRestaurant(event)" class="max-w-xl mx-auto bg-white border border-[#E6DFD5] rounded-2xl p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">餐廳名稱 *</label>
+          <input required id="new-name" type="text" placeholder="例如：龍華阿婆蛋餅" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">地址 *</label>
+          <input required id="new-address" type="text" placeholder="例如：333 桃園市龜山區萬壽路一段300巷12號" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">參考消費</label>
+            <input id="new-price" type="text" placeholder="80.00-150.00 元" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">步行時間</label>
+            <input id="new-walk" type="text" placeholder="步行 4 分鐘" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">營業時間</label>
+          <input id="new-hours" type="text" placeholder="禮拜一到日 11:00-21:00" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">招牌餐點 A（名稱 / 價格）</label>
+            <input id="new-item-a" type="text" placeholder="招牌套餐 / 120" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">風味餐點 B（名稱 / 價格）</label>
+            <input id="new-item-b" type="text" placeholder="特製風味餐 / 135" class="w-full border border-[#DCD4C8] rounded-xl px-3.5 py-2 text-sm">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] transition">加入餐廳清單</button>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- 點餐單彈出視窗 (Modal) -->
+  <div id="order-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-[#E6DFD5] overflow-hidden my-auto">
+
+      <!-- Modal 頂部控制列 -->
+      <div class="no-print flex items-center justify-between px-5 py-3.5 bg-[#FAF5EE] border-b border-[#E6DFD5]">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#EA7A33]"></span>
+          <span class="text-sm font-bold text-[#2D2620]">餐廳與點餐單模板</span>
+        </div>
+        <button onclick="closeOrderModal()" class="text-[#7E746C] hover:text-[#2D2620] text-lg font-bold px-2">✕</button>
+      </div>
+
+      <!-- 點餐單主體（支援直接列印） -->
+      <div id="print-area" class="p-5 sm:p-7 space-y-5 text-sm text-[#2D2620] max-h-[82vh] overflow-y-auto custom-scroll">
+
+        <!-- 標題與基本資訊欄 -->
+        <div class="border-2 border-[#2D2620] rounded-xl p-4 bg-[#FFFEFC]">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pb-3 border-b border-dashed border-[#C7BEB2]">
+            <div class="sm:col-span-5 flex items-center gap-1.5">
+              <span class="font-bold whitespace-nowrap">【店名】</span>
+              <input id="order-store-name" type="text" value="天降吉雞" class="w-full font-bold text-base text-[#C85A17] border-b border-[#8C827A] bg-transparent focus:outline-none px-1" />
+            </div>
+            <div class="sm:col-span-4 flex items-center gap-1.5">
+              <span class="font-medium whitespace-nowrap">日期：</span>
+              <input id="order-date" type="text" class="w-full border-b border-[#8C827A] bg-transparent focus:outline-none text-center px-1" />
+            </div>
+            <div class="sm:col-span-3 flex items-center gap-1.5">
+              <span class="font-medium whitespace-nowrap">桌號／外帶：</span>
+              <input id="order-table" type="text" placeholder="外帶" class="w-full border-b border-[#8C827A] bg-transparent focus:outline-none text-center px-1" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3">
+            <div class="sm:col-span-5 flex items-center gap-1.5">
+              <span class="font-bold whitespace-nowrap">【聯絡電話】</span>
+              <input id="order-phone" type="tel" placeholder="09xx-xxx-xxx" class="w-full border-b border-[#8C827A] bg-transparent focus:outline-none px-1" />
+            </div>
+            <div class="sm:col-span-4 flex items-center gap-1.5">
+              <span class="font-medium whitespace-nowrap">取餐時間：</span>
+              <input id="order-time" type="text" placeholder="12:15" class="w-full border-b border-[#8C827A] bg-transparent focus:outline-none text-center px-1" />
+            </div>
+            <div class="sm:col-span-3 flex items-center gap-1">
+              <span class="font-medium whitespace-nowrap">人數：</span>
+              <input id="order-adults" type="number" min="0" value="1" class="w-9 border-b border-[#8C827A] bg-transparent text-center focus:outline-none" />
+              <span>大</span>
+              <input id="order-kids" type="number" min="0" value="0" class="w-9 border-b border-[#8C827A] bg-transparent text-center focus:outline-none" />
+              <span>小</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ■ 主餐類 -->
+        <div>
+          <h4 class="font-bold text-sm text-[#2D2620] mb-2.5 flex items-center gap-1.5">
+            <span class="text-[#EA7A33]">■</span> 主餐類
+          </h4>
+          <div id="main-items-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- ■ 單點／小菜／飲品 -->
+        <div>
+          <h4 class="font-bold text-sm text-[#2D2620] mb-2.5 flex items-center gap-1.5">
+            <span class="text-[#EA7A33]">■</span> 單點／小菜／飲品
+          </h4>
+          <div id="side-items-container" class="space-y-2.5"></div>
+        </div>
+
+        <!-- ■ 客製化備註 -->
+        <div class="bg-[#FAF7F2] border border-[#E6DFD5] rounded-xl p-4 space-y-3">
+          <h4 class="font-bold text-sm text-[#2D2620] flex items-center gap-1.5">
+            <span class="text-[#EA7A33]">■</span> 客製化備註
+          </h4>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-[#5C4E40]">辣度：</span>
+            <div id="spice-options" class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="selectSpice('不辣')" class="spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-[#EA7A33] text-white font-medium">☑ 不辣</button>
+              <button type="button" onclick="selectSpice('微辣')" class="spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 微辣</button>
+              <button type="button" onclick="selectSpice('小辣')" class="spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 小辣</button>
+              <button type="button" onclick="selectSpice('中辣')" class="spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 中辣</button>
+              <button type="button" onclick="selectSpice('大辣')" class="spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 大辣</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label class="text-xs font-semibold text-[#5C4E40] whitespace-nowrap">甜度／冰塊（飲品）：</label>
+            <input id="order-drink-note" type="text" placeholder="例如：半糖少冰 / 無糖去冰" class="flex-1 border-b border-[#B8AEA0] bg-transparent text-xs py-1 px-1 focus:outline-none focus:border-[#EA7A33]" />
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label class="text-xs font-semibold text-[#5C4E40] whitespace-nowrap">其他需求（去蔥/去蒜/過敏原/餐具）：</label>
+            <input id="order-other-note" type="text" placeholder="例如：加梅粉、需免洗餐具1份" class="flex-1 border-b border-[#B8AEA0] bg-transparent text-xs py-1 px-1 focus:outline-none focus:border-[#EA7A33]" />
+          </div>
+        </div>
+
+        <!-- 合計金額與付款方式 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t-2 border-[#2D2620]">
+          <div class="flex items-baseline gap-2">
+            <span class="font-bold text-base">合計金額：</span>
+            <span class="text-xl font-bold text-[#EA7A33]">$<span id="order-total">0</span></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-[#5C4E40]">付款方式：</span>
+            <button type="button" onclick="selectPayment('現金')" class="pay-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-[#EA7A33] text-white font-medium">☑ 現金</button>
+            <button type="button" onclick="selectPayment('刷卡')" class="pay-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 刷卡</button>
+            <button type="button" onclick="selectPayment('行動支付')" class="pay-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]">☐ 行動支付</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作按鈕列 -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-[#FAF5EE] border-t border-[#E6DFD5]">
+        <button type="button" onclick="resetOrderForm()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-[#6E655F] hover:bg-[#EAE0D2] transition">清空數量</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copyOrderText()" class="px-4 py-2 rounded-lg text-xs font-semibold text-[#C85A17] bg-white border border-[#EA7A33] hover:bg-[#FFF5EE] transition">
+            📋 複製純文字點餐單
+          </button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] transition">
+            🖨️ 列印點餐單
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示框 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#2D2620] text-white text-xs px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    // 龍華科技大學周邊 16 家餐廳資料庫（首推天降吉雞）
+    const restaurants = [
+      {
+        id: 1,
+        name: "天降吉雞",
+        address: "333 桃園市龜山區龍華街42號（校門口商圈）",
+        priceRange: "75.00-185.00 元",
+        minPrice: 75,
+        walkMins: 2,
+        walkTime: "步行 2 分鐘",
+        hours: "禮拜一到日 11:30-22:30",
+        image: "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=800&q=80",
+        tags: "炸雞 雞排 宵夜 犒賞 壓力大 邪惡 肉 酥脆 晚餐 午餐",
+        moodReason: "金黃酥脆多汁雞排配梅粉地瓜薯條，最能治癒上課與考試的疲勞！",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜天降黃金脆皮大雞排", price: 85 },
+            { label: "風味餐點 B｜秘製泰式酸辣無骨雞腿排餐", price: 125 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜梅粉地瓜薯條＋酥炸甜不辣", price: 55 },
+            { label: "飲品 D｜古早味手熬冬瓜檸檬", price: 35 }
+          ]
+        }
+      },
+      {
+        id: 2,
+        name: "金榜拌麵 龍華店",
+        address: "333 桃園市龜山區萬壽路一段286號",
+        priceRange: "65.00-140.00 元",
+        minPrice: 65,
+        walkMins: 4,
+        walkTime: "步行 4 分鐘",
+        hours: "禮拜一到六 11:00-20:30",
+        image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+        tags: "麵 乾麵 餛飩 省錢 月底 平價 辣 抄手 快速",
+        moodReason: "銅板價就能吃到大碗雙醬拌麵，香濃麻醬與蔥油超開胃又省荷包。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜招牌蔥油麻醬雙醬拌麵（大）", price: 75 },
+            { label: "風味餐點 B｜川味紅油抄手乾拌麵", price: 95 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜滷水拼盤（豆干/海帶/滷蛋）", price: 45 },
+            { label: "飲品 D｜冰鎮烏梅汁", price: 35 }
+          ]
+        }
+      },
+      {
+        id: 3,
+        name: "東廚精緻便當",
+        address: "333 桃園市龜山區龍華街18號",
+        priceRange: "90.00-135.00 元",
+        minPrice: 90,
+        walkMins: 3,
+        walkTime: "步行 3 分鐘",
+        hours: "禮拜一到日 10:45-14:00、16:30-20:00",
+        image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80",
+        tags: "便當 快餐 雞腿 排骨 趕課 快速 外帶 吃飽 均衡",
+        moodReason: "出餐超快、三樣配菜營養均衡，中午趕課或想吃飽的首選。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜酥炸大雞腿三配菜便當", price: 115 },
+            { label: "風味餐點 B｜蜜汁烤排骨雙主菜便當", price: 125 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜單點滷豆腐＋荷包蛋", price: 30 },
+            { label: "飲品 D｜無糖冷泡四季春", price: 30 }
+          ]
+        }
+      },
+      {
+        id: 4,
+        name: "和美紅燒牛肉麵",
+        address: "333 桃園市龜山區萬壽路一段312號",
+        priceRange: "110.00-190.00 元",
+        minPrice: 110,
+        walkMins: 5,
+        walkTime: "步行 5 分鐘",
+        hours: "禮拜二到日 11:30-21:00",
+        image: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80",
+        tags: "麵 牛肉麵 熱湯 天冷 下雨 暖胃 肉 犒賞",
+        moodReason: "濃郁溫潤的紅燒牛肉熱湯搭配軟嫩牛腱，天冷或心情低落時喝一碗立刻回血。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜秘製紅燒半筋半肉麵", price: 165 },
+            { label: "風味餐點 B｜清燉牛腱心手工拉麵", price: 145 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜涼拌小黃瓜＋燙青菜", price: 50 },
+            { label: "飲品 D｜古早味紅茶", price: 25 }
+          ]
+        }
+      },
+      {
+        id: 5,
+        name: "米克斯宵夜吐司",
+        address: "333 桃園市龜山區龍華街55號",
+        priceRange: "55.00-145.00 元",
+        minPrice: 55,
+        walkMins: 3,
+        walkTime: "步行 3 分鐘",
+        hours: "禮拜一到日 17:30-01:30",
+        image: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80",
+        tags: "宵夜 吐司 蛋餅 熬夜 趕報告 省錢 甜食 煉乳",
+        moodReason: "營業到凌晨一點半！花生培根厚蛋吐司配鮮奶茶是熬夜趕專題的最佳戰友。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜花生醬培根起司厚蛋吐司", price: 75 },
+            { label: "風味餐點 B｜卡啦雞腿酥皮蛋餅", price: 80 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜煉乳炸銀絲卷", price: 45 },
+            { label: "飲品 D｜鮮奶紅茶（大杯）", price: 45 }
+          ]
+        }
+      },
+      {
+        id: 6,
+        name: "二點五元手工水餃",
+        address: "333 桃園市龜山區龍華街29號",
+        priceRange: "50.00-110.00 元",
+        minPrice: 50,
+        walkMins: 2,
+        walkTime: "步行 2 分鐘",
+        hours: "禮拜一到六 11:00-21:00",
+        image: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=800&q=80",
+        tags: "麵 水餃 酸辣湯 省錢 月底 平價 CP值 快速",
+        moodReason: "龍華學生月底救星！百元內就能點滿 15 顆水餃加一碗大碗酸辣湯。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜高麗菜鮮肉水餃（15顆）", price: 65 },
+            { label: "風味餐點 B｜韭菜鮮肉水餃（15顆）", price: 65 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜大碗酸辣湯", price: 40 },
+            { label: "飲品 D｜無糖豆漿", price: 25 }
+          ]
+        }
+      },
+      {
+        id: 7,
+        name: "龍華快炒 81 號",
+        address: "333 桃園市龜山區萬壽路一段274號",
+        priceRange: "95.00-220.00 元",
+        minPrice: 95,
+        walkMins: 5,
+        walkTime: "步行 5 分鐘",
+        hours: "禮拜一到日 11:30-14:30、17:00-22:00",
+        image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80",
+        tags: "便當 快炒 炒飯 聚餐 吃飽 重口味 辣 朋友",
+        moodReason: "鍋氣十足的大火炒飯與宮保雞丁，白飯免費續加，適合想大口吃飯或揪同學聚餐。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜大火快炒沙茶牛肉炒飯", price: 105 },
+            { label: "風味餐點 B｜宮保雞丁蓋飯（白飯免費續）", price: 115 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜蒜泥白肉（小份）", price: 90 },
+            { label: "飲品 D｜冰鎮麥茶", price: 25 }
+          ]
+        }
+      },
+      {
+        id: 8,
+        name: "大呼過癮臭臭鍋 龍華店",
+        address: "333 桃園市龜山區萬壽路一段328號",
+        priceRange: "150.00-195.00 元",
+        minPrice: 150,
+        walkMins: 6,
+        walkTime: "步行 6 分鐘",
+        hours: "禮拜一到日 11:00-23:00",
+        image: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80",
+        tags: "火鍋 宵夜 天冷 下雨 熱湯 辣 吃飽",
+        moodReason: "天冷下雨首選！滾燙小火鍋搭配白飯、飲料與冰淇淋無限享用，一路開到晚上 11 點。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜大腸臭臭鍋（附白飯/王子麵）", price: 160 },
+            { label: "風味餐點 B｜韓式泡菜豬肉鍋", price: 170 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜麻辣鴨血臭豆腐雙拼", price: 65 },
+            { label: "飲品 D｜冬瓜茶暢飲杯", price: 20 }
+          ]
+        }
+      },
+      {
+        id: 9,
+        name: "好滋味港式燒臘",
+        address: "333 桃園市龜山區萬壽路一段258號",
+        priceRange: "95.00-145.00 元",
+        minPrice: 95,
+        walkMins: 6,
+        walkTime: "步行 6 分鐘",
+        hours: "禮拜一到六 10:30-14:00、16:30-20:00",
+        image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80",
+        tags: "便當 燒臘 叉燒 肉 吃飽 快速",
+        moodReason: "油亮叉燒、脆皮燒肉與油雞三拼，淋上特製蔥油與滷汁超下飯。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜招牌三寶飯（油雞/燒鴨/叉燒）", price: 115 },
+            { label: "風味餐點 B｜脆皮燒肉拼蜜汁叉燒飯", price: 125 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜單點油雞腿切盤", price: 85 },
+            { label: "飲品 D｜港式凍檸茶", price: 45 }
+          ]
+        }
+      },
+      {
+        id: 10,
+        name: "三福麻醬涼麵",
+        address: "333 桃園市龜山區萬壽路一段220號",
+        priceRange: "55.00-115.00 元",
+        minPrice: 55,
+        walkMins: 8,
+        walkTime: "步行 8 分鐘",
+        hours: "禮拜一到日 06:30-14:30",
+        image: "https://images.unsplash.com/photo-1552611052-33e04de081de?auto=format&fit=crop&w=800&q=80",
+        tags: "麵 涼麵 早午餐 清爽 天熱 沒胃口 省錢",
+        moodReason: "天氣熱或沒胃口時吃清爽涼麵最開胃，再配一碗三合一味噌蛋花貢丸湯超滿足。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜招牌蒜味麻醬涼麵（大）", price: 65 },
+            { label: "風味餐點 B｜泰式酸辣雞絲涼麵", price: 80 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜三合一味噌貢丸蛋花湯", price: 45 },
+            { label: "飲品 D｜冰豆漿紅茶", price: 30 }
+          ]
+        }
+      },
+      {
+        id: 11,
+        name: "老先覺功夫窯燒鍋 迴龍店",
+        address: "333 桃園市龜山區萬壽路一段196號",
+        priceRange: "165.00-240.00 元",
+        minPrice: 165,
+        walkMins: 9,
+        walkTime: "步行 9 分鐘",
+        hours: "禮拜一到日 11:30-22:00",
+        image: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80",
+        tags: "火鍋 宵夜 天冷 下雨 熱湯 犒賞 聚餐",
+        moodReason: "特色窯燒砂鍋保溫效果極佳，龍骨湯與麻辣湯頭香醇，適合好好坐下來暖胃。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜厚實龍骨牛肉窯燒鍋", price: 185 },
+            { label: "風味餐點 B｜招牌麻辣梅花豬窯燒鍋", price: 195 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜老油條＋手工花枝漿", price: 65 },
+            { label: "飲品 D｜桂花烏龍茶", price: 35 }
+          ]
+        }
+      },
+      {
+        id: 12,
+        name: "福勝亭 迴龍店",
+        address: "242 新北市新莊區中正路893號2樓（近迴龍站）",
+        priceRange: "190.00-270.00 元",
+        minPrice: 190,
+        walkMins: 11,
+        walkTime: "步行 11 分鐘",
+        hours: "禮拜一到日 11:00-21:30",
+        image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80",
+        tags: "便當 炸豬排 日式 犒賞 考完試 吃飽 肉",
+        moodReason: "厚切卡滋炸豬排搭配白飯、高麗菜絲與味噌湯無限續加，考完試犒賞自己超適合！",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜開運卡滋厚切炸豬排定食", price: 210 },
+            { label: "風味餐點 B｜香酥炸腰內肉定食", price: 225 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜和風炸豆腐＋胡麻高麗菜絲", price: 60 },
+            { label: "飲品 D｜可爾必思冰沙", price: 45 }
+          ]
+        }
+      },
+      {
+        id: 13,
+        name: "迴龍平價牛排館",
+        address: "333 桃園市龜山區萬壽路一段168號",
+        priceRange: "160.00-290.00 元",
+        minPrice: 160,
+        walkMins: 10,
+        walkTime: "步行 10 分鐘",
+        hours: "禮拜一到日 11:30-14:30、17:00-22:00",
+        image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+        tags: "牛排 雞排 鐵板麵 肉 犒賞 考完試 聚餐",
+        moodReason: "滋滋作響的鐵板沙朗牛排與脆皮雞腿排，附酥皮濃湯與奶油餐包，大口吃肉超療癒。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜厚切沙朗牛排（附鐵板麵/蛋）", price: 180 },
+            { label: "風味餐點 B｜黃金脆皮雞腿排（黑胡椒/蘑菇）", price: 170 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜現烤奶油餐包（2顆）＋酥皮濃湯", price: 55 },
+            { label: "飲品 D｜冬瓜檸檬冰沙", price: 35 }
+          ]
+        }
+      },
+      {
+        id: 14,
+        name: "早安美芝城 龍華概念店",
+        address: "333 桃園市龜山區龍華街8號",
+        priceRange: "55.00-135.00 元",
+        minPrice: 55,
+        walkMins: 2,
+        walkTime: "步行 2 分鐘",
+        hours: "禮拜一到日 06:00-13:30",
+        image: "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?auto=format&fit=crop&w=800&q=80",
+        tags: "早午餐 漢堡 蛋餅 早餐 早八 趕課 省錢",
+        moodReason: "早八上課前最方便！就在校門口旁，混蛋蘿蔔糕與菠蘿堡開啟活力的一天。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜混蛋蘿蔔糕＋嫩煎雞腿排套餐", price: 105 },
+            { label: "風味餐點 B｜厚切牛肉起司菠蘿堡", price: 85 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜美式脆薯＋麥克雞塊（4塊）", price: 55 },
+            { label: "飲品 D｜招牌牧場鮮奶茶", price: 45 }
+          ]
+        }
+      },
+      {
+        id: 15,
+        name: "八方雲集 迴龍萬壽店",
+        address: "333 桃園市龜山區萬壽路一段182號",
+        priceRange: "65.00-130.00 元",
+        minPrice: 65,
+        walkMins: 10,
+        walkTime: "步行 10 分鐘",
+        hours: "禮拜一到日 10:30-21:30",
+        image: "https://images.unsplash.com/photo-1496116218417-1a781b1c416c?auto=format&fit=crop&w=800&q=80",
+        tags: "麵 鍋貼 水餃 省錢 平價 快速 辣",
+        moodReason: "穩定不踩雷的經典選擇，韓式辣味鍋貼配玉米濃湯簡單又飽足。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜招牌鍋貼（10顆）", price: 65 },
+            { label: "風味餐點 B｜韓式辣味鍋貼（10顆）", price: 70 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜玉米濃湯＋燙青菜", price: 65 },
+            { label: "飲品 D｜黑豆漿", price: 25 }
+          ]
+        }
+      },
+      {
+        id: 16,
+        name: "沐白小農牧場 迴龍店",
+        address: "242 新北市新莊區中正路887號",
+        priceRange: "45.00-85.00 元",
+        minPrice: 45,
+        walkMins: 11,
+        walkTime: "步行 11 分鐘",
+        hours: "禮拜一到日 10:30-22:00",
+        image: "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=800&q=80",
+        tags: "飲料 手搖 宵夜 沒胃口 天熱 甜食",
+        moodReason: "不想吃正餐或天氣熱沒胃口時，來一杯黑糖波霸鮮奶或大甲芋頭鮮奶最有幸福感。",
+        menu: {
+          mains: [
+            { label: "招牌餐點 A｜黑糖波霸鮮奶（L）", price: 70 },
+            { label: "風味餐點 B｜大甲芋頭鮮奶（M）", price: 75 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜手作蜂蜜白玉珍珠加料", price: 15 },
+            { label: "飲品 D｜翡翠檸檬青茶（L）", price: 55 }
+          ]
+        }
+      }
+    ];
+
+    let favorites = new Set([1]); // 預設收藏「天降吉雞」
+    let currentTab = 'restaurants';
+    let currentSpice = '不辣';
+    let currentPayment = '現金';
+
+    // 輪盤狀態變數
+    let wheelPool = [...restaurants];
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    const sampleReviews = [
+      { store: "天降吉雞", rating: "★★★★★", text: "下課必買！雞排超大塊又多汁，加梅粉跟一點微辣超讚，步行2分鐘就到。", date: "2026/11/28" },
+      { store: "和美紅燒牛肉麵", rating: "★★★★☆", text: "湯頭濃郁不死鹹，牛腱肉給得很大方，冬天中午吃一碗超暖。", date: "2026/11/25" }
+    ];
+
+    function init() {
+      updateFavBadge();
+      renderCards();
+      renderReviewOptions();
+      renderReviews();
+      setTodayDate();
+      updateWheelPool();
+      recommendByMood();
+    }
+
+    function setTodayDate() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('order-date').value = `${mm}/${dd}`;
+    }
+
+    // 切換左側分頁
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('active', 'font-semibold', 'text-[#C85A17]', 'bg-[#E5CFAF]');
+        btn.classList.add('font-medium', 'text-[#4A3F35]');
+        const dot = btn.querySelector('span');
+        dot.className = 'w-2 h-2 rounded-full border border-[#8C765A]';
+      });
+
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      activeBtn.classList.add('active', 'font-semibold', 'text-[#C85A17]', 'bg-[#E5CFAF]');
+      activeBtn.classList.remove('font-medium', 'text-[#4A3F35]');
+      activeBtn.querySelector('span').className = 'w-2 h-2 rounded-full bg-[#EA7A33]';
+
+      ['restaurants', 'picker', 'map', 'reviews', 'add'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+
+      if (tab === 'restaurants' || tab === 'favorites') {
+        document.getElementById('view-restaurants').classList.remove('hidden');
+        document.getElementById('page-title').textContent = tab === 'favorites' ? '收藏店家' : '餐廳與餐點';
+        renderCards();
+      } else {
+        document.getElementById(`view-${tab}`).classList.remove('hidden');
+        if (tab === 'picker') {
+          updateWheelPool();
+        }
+      }
+    }
+
+    function quickFilter(keyword) {
+      document.getElementById('search-input').value = keyword;
+      renderCards();
+    }
+
+    // 渲染餐廳卡片
+    function renderCards() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search');
+      clearBtn.classList.toggle('hidden', query.length === 0);
+
+      let filtered = restaurants.filter(r => {
+        if (currentTab === 'favorites' && !favorites.has(r.id)) return false;
+        if (!query) return true;
+        const menuText = [...r.menu.mains, ...r.menu.sides].map(i => i.label).join(' ');
+        return (
+          r.name.toLowerCase().includes(query) ||
+          r.address.toLowerCase().includes(query) ||
+          r.tags.toLowerCase().includes(query) ||
+          menuText.toLowerCase().includes(query)
+        );
+      });
+
+      document.getElementById('restaurant-count').textContent = `共 ${filtered.length} 間餐廳`;
+      const grid = document.getElementById('cards-grid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-14 bg-white rounded-2xl border border-[#E6DFD5] text-[#8C827A] text-sm">
+            找不到符合「${query}」的餐廳，試試看其他關鍵字吧！
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(r => {
+        const isFav = favorites.has(r.id);
+        return `
+          <article class="bg-white border border-[#E6DFD5] rounded-2xl p-4 flex flex-col justify-between shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-md hover:-translate-y-0.5 transition duration-200">
+            <div>
+              <div class="relative rounded-xl overflow-hidden aspect-[16/10] mb-3.5 bg-[#F2ECE4]">
+                <img src="${r.image}" alt="${r.name}" class="w-full h-full object-cover" loading="lazy" />
+                <button
+                  onclick="toggleFavorite(${r.id})"
+                  title="${isFav ? '取消收藏' : '加入收藏'}"
+                  class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-sm shadow-sm hover:scale-110 transition">
+                  ${isFav ? '❤️' : '🤍'}
+                </button>
+              </div>
+
+              <h3 class="font-bold text-base text-[#2D2620] mb-1.5 line-clamp-1">${r.name}</h3>
+              <p class="text-xs text-[#6E655F] mb-1 line-clamp-1">${r.address}</p>
+              <p class="text-xs text-[#6E655F] mb-1">參考消費：${r.priceRange}｜${r.walkTime}</p>
+              <p class="text-xs text-[#6E655F] mb-4 line-clamp-1">${r.hours}</p>
+            </div>
+
+            <div>
+              <button
+                onclick="openOrderModal(${r.id})"
+                class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] active:scale-95 transition shadow-xs">
+                查看餐點
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleFavorite(id) {
+      if (favorites.has(id)) {
+        favorites.delete(id);
+        showToast('已從收藏店家移除');
+      } else {
+        favorites.add(id);
+        showToast('已加入收藏店家 ❤️');
+      }
+      updateFavBadge();
+      renderCards();
+    }
+
+    function updateFavBadge() {
+      document.getElementById('fav-badge').textContent = favorites.size;
+    }
+
+    // ================= 1. 幸運美食輪盤邏輯 =================
+    function updateWheelPool() {
+      const filter = document.getElementById('wheel-filter').value;
+      if (filter === 'near') {
+        wheelPool = restaurants.filter(r => r.walkMins <= 5);
+      } else if (filter === 'budget') {
+        wheelPool = restaurants.filter(r => r.minPrice <= 75);
+      } else if (filter === 'fav') {
+        const favList = restaurants.filter(r => favorites.has(r.id));
+        wheelPool = favList.length > 0 ? favList : [...restaurants];
+        if (favList.length === 0) showToast('目前沒有收藏店家，已自動載入全部餐廳');
+      } else {
+        wheelPool = [...restaurants];
+      }
+      drawWheel(currentRotation);
+    }
+
+    function drawWheel(rotationRad) {
+      const canvas = document.getElementById('wheel-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = cx - 6;
+      const count = wheelPool.length;
+      const arc = (2 * Math.PI) / count;
+
+      // 暖色系交替配色
+      const palette = ['#F6E8D5', '#EA7A33', '#F3D2A8', '#D96424'];
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < count; i++) {
+        const startAngle = rotationRad + i * arc;
+        const endAngle = startAngle + arc;
+        const isDark = i % 2 === 1;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+
+        // 繪製店名文字
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arc / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#2D2620';
+        ctx.font = count > 10 ? '600 11px "Noto Sans TC"' : '600 12px "Noto Sans TC"';
+        const shortName = wheelPool[i].name.replace(/\s.*$/, '').slice(0, 6);
+        ctx.fillText(shortName, radius - 14, 4);
+        ctx.restore();
+      }
+    }
+
+    function spinWheel() {
+      if (isSpinning || wheelPool.length === 0) return;
+      isSpinning = true;
+      const btn = document.getElementById('spin-btn');
+      btn.classList.add('opacity-80', 'cursor-not-allowed');
+
+      // 隨機旋轉 5 ~ 8 圈 + 隨機角度
+      const extraSpins = (5 + Math.random() * 3) * 2 * Math.PI;
+      const startRot = currentRotation;
+      const targetRot = startRot + extraSpins;
+      const duration = 3600;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        // easeOutQuart 減速曲線
+        const ease = 1 - Math.pow(1 - progress, 4);
+        currentRotation = startRot + (targetRot - startRot) * ease;
+        drawWheel(currentRotation);
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          btn.classList.remove('opacity-80', 'cursor-not-allowed');
+          announceWheelWinner();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function announceWheelWinner() {
+      const count = wheelPool.length;
+      const arc = (2 * Math.PI) / count;
+      // 指針位於正上方 (-Math.PI / 2 或 1.5 * Math.PI)
+      const pointerAngle = (1.5 * Math.PI - (currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const winnerIdx = Math.floor(pointerAngle / arc) % count;
+      const winner = wheelPool[winnerIdx];
+
+      document.getElementById('wheel-winner-name').textContent = `🎉 抽中：${winner.name}`;
+      document.getElementById('wheel-winner-meta').textContent = `${winner.walkTime}｜參考消費 ${winner.priceRange}｜${winner.address}`;
+      const orderBtn = document.getElementById('wheel-order-btn');
+      orderBtn.textContent = `立即開啟「${winner.name}」點餐單`;
+      orderBtn.onclick = () => openOrderModal(winner.id);
+      showToast(`輪盤結果出爐：今天就吃「${winner.name}」！`);
+    }
+
+    // ================= 2. 心情與狀態智慧推薦邏輯 =================
+    function applyMoodPreset(text) {
+      document.getElementById('mood-input').value = text;
+      recommendByMood();
+    }
+
+    function recommendByMood() {
+      const input = document.getElementById('mood-input').value.trim().toLowerCase();
+
+      // 關鍵字權重比對規則
+      const keywordRules = [
+        { keys: ['炸', '雞', '排', '壓力', '犒賞', '考完', '邪惡', '肉', '酥'], matchTags: ['炸雞', '雞排', '肉', '犒賞', '牛排', '炸豬排'] },
+        { keys: ['省錢', '月底', '便宜', '平價', '沒錢', 'cp', '銅板', '百元'], matchTags: ['省錢', '平價', '水餃', '乾麵', '涼麵', '鍋貼'] },
+        { keys: ['冷', '雨', '熱湯', '火鍋', '暖', '鍋'], matchTags: ['火鍋', '熱湯', '牛肉麵', '天冷'] },
+        { keys: ['趕', '快', '外帶', '中午', '便當', '近', '校門口'], matchTags: ['便當', '快速', '早八', '校門口'] },
+        { keys: ['宵夜', '熬夜', '報告', '晚上', '餓', '吐司'], matchTags: ['宵夜', '吐司', '火鍋', '炸雞'] },
+        { keys: ['熱', '沒胃口', '清爽', '飲料', '手搖', '喝'], matchTags: ['涼麵', '清爽', '飲料', '手搖'] },
+        { keys: ['麵', '水餃', '牛肉麵'], matchTags: ['麵', '水餃', '牛肉麵'] },
+        { keys: ['飯', '燒臘', '炒飯'], matchTags: ['便當', '燒臘', '炒飯'] }
+      ];
+
+      let scored = restaurants.map(r => {
+        let score = 0;
+        const fullText = `${r.name} ${r.tags} ${r.menu.mains.map(m => m.label).join(' ')}`.toLowerCase();
+
+        if (!input) {
+          // 預設推薦：優先呈現「天降吉雞」與高人氣店家
+          score = r.id === 1 ? 10 : (r.walkMins <= 4 ? 5 : 2);
+        } else {
+          // 直接字詞命中加分
+          for (const char of input.split(/[\s,，。！!？?、]+/)) {
+            if (char.length >= 1 && fullText.includes(char)) score += 6;
+          }
+          // 語意規則命中加分
+          keywordRules.forEach(rule => {
+            if (rule.keys.some(k => input.includes(k))) {
+              rule.matchTags.forEach(tag => {
+                if (fullText.includes(tag)) score += 4;
+              });
+            }
+          });
+          // 步行距離近微幅加分
+          if (r.walkMins <= 3) score += 1;
+        }
+        return { ...r, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      const top3 = scored.slice(0, 3);
+
+      const container = document.getElementById('mood-results');
+      container.innerHTML = `
+        <p class="text-xs font-semibold text-[#5C4E40]">${input ? '根據你的狀態，為你精選以下 3 間餐廳：' : '熱門人氣推薦（輸入你的狀態可取得客製化推薦）：'}</p>
+        ${top3.map((r, idx) => `
+          <div class="p-3.5 rounded-xl border border-[#EAE2D6] bg-[#FAF7F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${idx === 0 ? 'bg-[#EA7A33] text-white' : 'bg-[#E5CFAF] text-[#5C4E40]'}">
+                  ${idx === 0 ? '首選推薦' : `推薦 #${idx + 1}`}
+                </span>
+                <h4 class="font-bold text-sm text-[#2D2620]">${r.name}</h4>
+                <span class="text-xs text-[#8C827A]">(${r.walkTime})</span>
+              </div>
+              <p class="text-xs text-[#6E655F]">💡 ${r.moodReason}</p>
+              <p class="text-[11px] text-[#8C827A]">主打：${r.menu.mains[0].label.replace(/^招牌餐點 A｜/, '')} ($${r.menu.mains[0].price})</p>
+            </div>
+            <button
+              onclick="openOrderModal(${r.id})"
+              class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#EA7A33] hover:bg-[#D66822] transition">
+              點這家
+            </button>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    // ================= 3. 點餐單彈窗與互動計算 =================
+    function openOrderModal(restaurantId) {
+      const store = restaurants.find(r => r.id === restaurantId) || restaurants[0];
+      document.getElementById('order-store-name').value = store.name;
+
+      const renderMenuRow = (item, idx, type) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border border-[#EAE2D6] bg-white">
+          <div class="flex items-center gap-2 flex-1">
+            <input type="checkbox" id="chk-${type}-${idx}" onchange="toggleItemQty('${type}', ${idx})" class="w-4 h-4 accent-[#EA7A33] rounded cursor-pointer" />
+            <input type="text" id="name-${type}-${idx}" value="${item.label}" class="flex-1 text-xs sm:text-sm font-medium text-[#2D2620] bg-transparent focus:outline-none border-b border-transparent focus:border-[#EA7A33]" />
+          </div>
+          <div class="flex items-center justify-end gap-3">
+            <div class="flex items-center text-xs sm:text-sm font-semibold text-[#5C4E40]">
+              <span>$</span>
+              <input type="number" id="price-${type}-${idx}" value="${item.price}" min="0" oninput="calculateTotal()" class="w-14 text-right border-b border-[#C7BEB2] bg-transparent focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-[#7E746C]">數量：</span>
+              <button type="button" onclick="changeQty('${type}', ${idx}, -1)" class="w-6 h-6 rounded-md bg-[#F2ECE4] hover:bg-[#E4D8C8] text-xs font-bold">-</button>
+              <input type="number" id="qty-${type}-${idx}" value="0" min="0" oninput="syncCheckbox('${type}', ${idx}); calculateTotal()" class="w-8 text-center text-xs font-bold border-b border-[#8C827A] bg-transparent" />
+              <button type="button" onclick="changeQty('${type}', ${idx}, 1)" class="w-6 h-6 rounded-md bg-[#F2ECE4] hover:bg-[#E4D8C8] text-xs font-bold">+</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('main-items-container').innerHTML = store.menu.mains.map((m, i) => renderMenuRow(m, i, 'main')).join('');
+      document.getElementById('side-items-container').innerHTML = store.menu.sides.map((s, i) => renderMenuRow(s, i, 'side')).join('');
+
+      calculateTotal();
+      document.getElementById('order-modal').classList.remove('hidden');
+    }
+
+    function closeOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+    }
+
+    function changeQty(type, idx, delta) {
+      const qtyInput = document.getElementById(`qty-${type}-${idx}`);
+      const nextVal = Math.max(0, (parseInt(qtyInput.value) || 0) + delta);
+      qtyInput.value = nextVal;
+      syncCheckbox(type, idx);
+      calculateTotal();
+    }
+
+    function toggleItemQty(type, idx) {
+      const chk = document.getElementById(`chk-${type}-${idx}`);
+      const qtyInput = document.getElementById(`qty-${type}-${idx}`);
+      if (chk.checked && (parseInt(qtyInput.value) || 0) === 0) {
+        qtyInput.value = 1;
+      } else if (!chk.checked) {
+        qtyInput.value = 0;
+      }
+      calculateTotal();
+    }
+
+    function syncCheckbox(type, idx) {
+      const qty = parseInt(document.getElementById(`qty-${type}-${idx}`).value) || 0;
+      document.getElementById(`chk-${type}-${idx}`).checked = qty > 0;
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      ['main', 'side'].forEach(type => {
+        [0, 1].forEach(idx => {
+          const price = parseFloat(document.getElementById(`price-${type}-${idx}`)?.value) || 0;
+          const qty = parseInt(document.getElementById(`qty-${type}-${idx}`)?.value) || 0;
+          total += price * qty;
+        });
+      });
+      document.getElementById('order-total').textContent = total;
+    }
+
+    function selectSpice(level) {
+      currentSpice = level;
+      document.querySelectorAll('.spice-btn').forEach(btn => {
+        const label = btn.textContent.replace(/[☑☐]\s*/, '');
+        if (label === level) {
+          btn.className = 'spice-btn px-2.5 py-1 rounded-md text-xs border border-[#EA7A33] bg-[#EA7A33] text-white font-medium';
+          btn.textContent = `☑ ${label}`;
+        } else {
+          btn.className = 'spice-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]';
+          btn.textContent = `☐ ${label}`;
+        }
+      });
+    }
+
+    function selectPayment(method) {
+      currentPayment = method;
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        const label = btn.textContent.replace(/[☑☐]\s*/, '');
+        if (label === method) {
+          btn.className = 'pay-btn px-2.5 py-1 rounded-md text-xs border border-[#EA7A33] bg-[#EA7A33] text-white font-medium';
+          btn.textContent = `☑ ${label}`;
+        } else {
+          btn.className = 'pay-btn px-2.5 py-1 rounded-md text-xs border border-[#D4C9BA] bg-white text-[#4A3F35]';
+          btn.textContent = `☐ ${label}`;
+        }
+      });
+    }
+
+    function resetOrderForm() {
+      ['main', 'side'].forEach(type => {
+        [0, 1].forEach(idx => {
+          document.getElementById(`qty-${type}-${idx}`).value = 0;
+          document.getElementById(`chk-${type}-${idx}`).checked = false;
+        });
+      });
+      calculateTotal();
+      showToast('已清空餐點數量');
+    }
+
+    // 複製完全符合原格式之純文字點餐單
+    function copyOrderText() {
+      const store = document.getElementById('order-store-name').value || '________';
+      const date = document.getElementById('order-date').value || '____/____';
+      const table = document.getElementById('order-table').value || '________';
+      const phone = document.getElementById('order-phone').value || '________________';
+      const time = document.getElementById('order-time').value || '____:____';
+      const adults = document.getElementById('order-adults').value || '____';
+      const kids = document.getElementById('order-kids').value || '____';
+      const drinkNote = document.getElementById('order-drink-note').value || '______________________';
+      const otherNote = document.getElementById('order-other-note').value || '______________________';
+      const total = document.getElementById('order-total').textContent || '0';
+
+      const formatLine = (type, idx) => {
+        const checked = document.getElementById(`chk-${type}-${idx}`).checked ? '✓' : '  ';
+        const name = document.getElementById(`name-${type}-${idx}`).value;
+        const price = document.getElementById(`price-${type}-${idx}`).value;
+        const qty = document.getElementById(`qty-${type}-${idx}`).value;
+        return `[${checked}] ${name} ............... $${price}   數量：${qty}`;
+      };
+
+      const spiceLine = ['不辣', '微辣', '小辣', '中辣', '大辣']
+        .map(s => `[${s === currentSpice ? '✓' : ' '}]${s}`).join(' ');
+      const payLine = ['現金', '刷卡', '行動支付']
+        .map(p => `[${p === currentPayment ? '✓' : ' '}]${p}`).join(' ');
+
+      const text = `【店名】${store}   日期：${date}   桌號／外帶：${table}
+【聯絡電話】${phone}   取餐時間：${time}   人數：${adults}大 ${kids}小
+
+■ 主餐類
+${formatLine('main', 0)}
+${formatLine('main', 1)}
+
+■ 單點／小菜／飲品
+${formatLine('side', 0)}
+${formatLine('side', 1)}
+
+■ 客製化備註
+辣度：${spiceLine}
+甜度／冰塊（飲品）：${drinkNote}
+其他需求（去蔥/去蒜/過敏原/餐具）：${otherNote}
+
+合計金額：$${total}   付款方式：${payLine}`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('已複製純文字點餐單，可直接貼到 LINE 群組！');
+      });
+    }
+
+    // ================= 4. 評論與新增餐廳功能 =================
+    function renderReviewOptions() {
+      const sel = document.getElementById('review-store');
+      sel.innerHTML = restaurants.map(r => `<option value="${r.name}">${r.name}</option>`).join('');
+    }
+
+    function renderReviews() {
+      const list = document.getElementById('reviews-list');
+      list.innerHTML = sampleReviews.map(rev => `
+        <div class="bg-white border border-[#E6DFD5] rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-sm text-[#2D2620]">${rev.store}</span>
+            <span class="text-xs text-[#EA7A33]">${rev.rating}</span>
+          </div>
+          <p class="text-xs text-[#5C4E40] leading-relaxed mb-1.5">${rev.text}</p>
+          <span class="text-[11px] text-[#9E948B]">${rev.date}</span>
+        </div>
+      `).join('');
+    }
+
+    function addReview() {
+      const store = document.getElementById('review-store').value;
+      const rating = document.getElementById('review-rating').value;
+      const text = document.getElementById('review-text').value.trim();
+      if (!text) return showToast('請先輸入評論內容');
+      sampleReviews.unshift({ store, rating, text, date: '2026/11/30' });
+      document.getElementById('review-text').value = '';
+      renderReviews();
+      showToast('評論發布成功！');
+    }
+
+    function handleAddRestaurant(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-name').value.trim();
+      const address = document.getElementById('new-address').value.trim();
+      const priceRange = document.getElementById('new-price').value.trim() || '80.00-150.00 元';
+      const walkTime = document.getElementById('new-walk').value.trim() || '步行 5 分鐘';
+      const hours = document.getElementById('new-hours').value.trim() || '禮拜一到日 11:00-21:00';
+      const itemA = document.getElementById('new-item-a').value.split('/');
+      const itemB = document.getElementById('new-item-b').value.split('/');
+
+      restaurants.unshift({
+        id: Date.now(),
+        name,
+        address,
+        priceRange,
+        minPrice: parseInt(itemA[1]) || 80,
+        walkMins: 5,
+        walkTime,
+        hours,
+        image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80",
+        tags: `${name} 便當 麵`,
+        moodReason: "新加入的龍華周邊口袋美食！",
+        menu: {
+          mains: [
+            { label: `招牌餐點 A｜${(itemA[0] || '店內招牌套餐').trim()}`, price: parseInt(itemA[1]) || 110 },
+            { label: `風味餐點 B｜${(itemB[0] || '人氣風味主餐').trim()}`, price: parseInt(itemB[1]) || 125 }
+          ],
+          sides: [
+            { label: "附餐／小點 C｜精選小菜拼盤", price: 45 },
+            { label: "飲品 D｜招牌冷飲", price: 30 }
+          ]
+        }
+      });
+
+      e.target.reset();
+      renderReviewOptions();
+      updateWheelPool();
+      switchTab('restaurants');
+      showToast(`已成功新增「${name}」！`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    init();
+  </script>
+</body>
+</html>
